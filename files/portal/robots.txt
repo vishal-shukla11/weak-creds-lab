@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /wp-admin/
+Disallow: /administrator/
+Disallow: /manager/
+Disallow: /login
+Disallow: /phpmyadmin/

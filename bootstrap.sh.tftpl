@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# First-boot bootstrap (kept tiny to stay under Lightsail's 16KB user-data cap).
+# Unpacks the lab bundle, bakes in the static IP, then hands off to setup.sh.
+set -uxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+echo "=== bootstrap started: $(date -u) ==="
+
+# Wait out any cloud-init / unattended-upgrade apt lock.
+for i in $(seq 1 30); do
+  fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || break
+  echo "waiting for apt lock ($i)"; sleep 10
+done
+
+apt-get update -y || true
+apt-get install -y unzip curl ca-certificates || true
+
+mkdir -p /opt/lab
+unzip -o /opt/lab.zip -d /opt/lab
+
+# Bake the instance's static IP into the rendered config files.
+grep -rl '__PUBLIC_IP__' /opt/lab | while read -r f; do
+  sed -i 's/__PUBLIC_IP__/${public_ip}/g' "$f"
+done
+
+chmod +x /opt/lab/setup.sh
+bash /opt/lab/setup.sh
+echo "=== bootstrap finished: $(date -u) ==="

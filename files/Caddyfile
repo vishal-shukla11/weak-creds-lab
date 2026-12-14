@@ -1,0 +1,42 @@
+# Host-routed reverse proxy. nip.io resolves <label>.__PUBLIC_IP__.nip.io -> __PUBLIC_IP__.
+# HTTP only (no TLS) to keep the lab simple and the apps reachable over :80.
+{
+	auto_https off
+	admin off
+}
+
+# ---- Intranet portal (landing page) --------------------------------------
+http://__PUBLIC_IP__.nip.io, http://__PUBLIC_IP__ {
+	root * /srv/portal
+	file_server
+}
+
+# ---- WordPress -----------------------------------------------------------
+http://blog.__PUBLIC_IP__.nip.io {
+	reverse_proxy wordpress:80
+}
+
+# ---- Joomla --------------------------------------------------------------
+http://intranet.__PUBLIC_IP__.nip.io {
+	reverse_proxy joomla:80
+}
+
+# ---- Grafana -------------------------------------------------------------
+http://metrics.__PUBLIC_IP__.nip.io {
+	reverse_proxy grafana:3000
+}
+
+# ---- Jenkins -------------------------------------------------------------
+http://build.__PUBLIC_IP__.nip.io {
+	reverse_proxy jenkins:8080
+}
+
+# ---- Tomcat (manager at /manager/html) -----------------------------------
+http://apps.__PUBLIC_IP__.nip.io {
+	reverse_proxy tomcat:8080
+}
+
+# ---- phpMyAdmin ----------------------------------------------------------
+http://db.__PUBLIC_IP__.nip.io {
+	reverse_proxy phpmyadmin:80
+}

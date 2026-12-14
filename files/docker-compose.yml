@@ -1,0 +1,157 @@
+# Meridian Freight intranet stack. Values are baked in at provision time
+# (no compose-level variable substitution) so the file is self-contained.
+# __PUBLIC_IP__ is replaced with the instance's static IP on first boot.
+services:
+
+  # ---- Reverse proxy: host-routes every app on :80 via <ip>.nip.io ----------
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - /opt/lab/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/lab/portal:/srv/portal:ro
+    depends_on:
+      - wordpress
+      - joomla
+      - grafana
+      - jenkins
+      - tomcat
+      - phpmyadmin
+
+  # ---- 1. WordPress (wordpress / wordpress) --------------------------------
+  wordpress-db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+      MYSQL_ROOT_PASSWORD: rootwp
+    volumes:
+      - wp_db:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:php8.2-apache
+    restart: unless-stopped
+    environment:
+      WORDPRESS_DB_HOST: wordpress-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME','http://blog.__PUBLIC_IP__.nip.io');
+        define('WP_SITEURL','http://blog.__PUBLIC_IP__.nip.io');
+    volumes:
+      - wp_html:/var/www/html
+    depends_on:
+      - wordpress-db
+
+  # One-shot: finish WP install so wp-login.php is live with the weak admin.
+  wordpress-cli:
+    image: wordpress:cli-php8.2
+    restart: "no"
+    user: "33:33"
+    environment:
+      WORDPRESS_DB_HOST: wordpress-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp_html:/var/www/html
+    depends_on:
+      - wordpress
+    # The install script must reach `sh -c` as ONE argument. A plain-string
+    # `command:` is shell-split by Compose into tokens (so `sh -c` gets only
+    # `until`); a single-element list is passed through intact.
+    entrypoint: ["sh","-c"]
+    command:
+      - "until wp core is-installed 2>/dev/null; do sleep 5; wp core install --url=http://blog.__PUBLIC_IP__.nip.io --title='Meridian Freight Blog' --admin_user=wordpress --admin_password='wordpress' --admin_email=webmaster@meridianfreight.example --skip-email 2>/dev/null || true; done; echo wordpress-install-done"
+
+  # ---- 2. Joomla (joomla / joomlajoomla) ------------------------------------
+  joomla-db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: joomla
+      MYSQL_USER: joomla
+      MYSQL_PASSWORD: joomla
+      MYSQL_ROOT_PASSWORD: rootjoomla
+    volumes:
+      - joomla_db:/var/lib/mysql
+
+  joomla:
+    image: joomla:5-php8.2-apache
+    restart: unless-stopped
+    environment:
+      JOOMLA_DB_HOST: joomla-db
+      JOOMLA_DB_USER: joomla
+      JOOMLA_DB_PASSWORD: joomla
+      JOOMLA_DB_NAME: joomla
+      JOOMLA_SITE_NAME: "Meridian Intranet"
+      JOOMLA_ADMIN_USER: "Site Administrator"
+      JOOMLA_ADMIN_USERNAME: joomla
+      JOOMLA_ADMIN_PASSWORD: "joomlajoomla"
+      JOOMLA_ADMIN_EMAIL: admin@meridianfreight.example
+    volumes:
+      - joomla_html:/var/www/html
+    depends_on:
+      - joomla-db
+
+  # ---- 3. Grafana (admin / admin -- literal default) -----------------------
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SERVER_ROOT_URL: http://metrics.__PUBLIC_IP__.nip.io
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+  # ---- 4. Jenkins (jenkins / jenkins) ---------------------------------------
+  jenkins:
+    build: /opt/lab/jenkins
+    restart: unless-stopped
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      CASC_JENKINS_CONFIG: /var/jenkins_conf/casc.yaml
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+  # ---- 5. Tomcat Manager (tomcat/tomcat, admin/admin -- default) -----------
+  tomcat:
+    build: /opt/lab/tomcat
+    restart: unless-stopped
+
+  # ---- 6. phpMyAdmin -> MySQL (root / root) --------------------------------
+  pma-db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: meridian_ops
+    volumes:
+      - pma_db:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    environment:
+      PMA_HOST: pma-db
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      - pma-db
+
+volumes:
+  wp_db:
+  wp_html:
+  joomla_db:
+  joomla_html:
+  grafana_data:
+  jenkins_home:
+  pma_db:

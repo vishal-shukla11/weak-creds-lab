@@ -1,0 +1,18 @@
+# Terraform state & local config
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Variable files (keep the example)
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Plan output
+*.tfplan
+
+# Archive build output
+.build/

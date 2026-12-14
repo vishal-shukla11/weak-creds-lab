@@ -1,0 +1,16 @@
+jenkins:
+  systemMessage: "Meridian Freight CI — authorised staff only"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "jenkins"
+          password: "jenkins"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://build.__PUBLIC_IP__.nip.io/"

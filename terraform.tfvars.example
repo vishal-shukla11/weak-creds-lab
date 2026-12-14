@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars and adjust if needed. All values have defaults;
+# the defaults already give an open-to-internet lab in ap-south-1.
+
+aws_region        = "ap-south-1"
+availability_zone = "ap-south-1a"
+
+# 0.0.0.0/0 = reachable by anyone. Scope to your own IP (e.g. "203.0.113.5/32")
+# if you do not need the agent reaching it from arbitrary egress IPs.
+allowed_cidr = "0.0.0.0/0"
+
+# large_3_1 = 8GB/2vCPU (~$44/mo). medium_3_1 (4GB, ~$24/mo) works but is tight
+# with Jenkins + 3 MySQL and may OOM under load.
+bundle_id = "large_3_1"

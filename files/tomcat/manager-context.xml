@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RemoteAddrValve removed: the Manager app is reachable from any client
+     (it sits behind the Caddy reverse proxy, so requests arrive from the
+     proxy's address rather than localhost). -->
+<Context antiResourceLocking="false" privileged="true" />
