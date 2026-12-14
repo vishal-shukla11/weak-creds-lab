@@ -17,7 +17,7 @@ check reports).
 
 ---
 
-## What the agent sees
+## What the Lab You Have
 
 The portal (`http://<ip>.nip.io/`) is a believable staff intranet that links each tool.
 `robots.txt` also lists the admin paths. No "lab", no hints that the passwords are weak.
